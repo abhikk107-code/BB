@@ -1,1456 +1,1504 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BB AI Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>B.B. AI — Color-Changing RGB Core</title>
   <style>
     :root {
-      --bg-top: #070b1a;
-      --bg-bottom: #050814;
-      --card: rgba(16, 23, 46, 0.88);
-      --card-solid: #111830;
-      --border-glow: rgba(78, 124, 255, 0.45);
-      --border-subtle: rgba(120, 150, 255, 0.18);
-      --text: #f3f6ff;
-      --muted: #9aa7cc;
-      --user-grad: linear-gradient(135deg, #1b4dff 0%, #0d2b9c 100%);
-      --ai-bg: rgba(20, 27, 52, 0.92);
-      --accent: #4f7cff;
-      --purple-send: linear-gradient(135deg, #5e60ff 0%, #8a4fff 100%);
-      --green: #18d47c;
-      --danger: #ff4757;
+      --bg-deep: #03050a;
+      --bg-mid: #081020;
+      --panel: rgba(11, 18, 34, 0.78);
+      --border: rgba(148, 163, 184, 0.22);
+      --rgb-color: hsl(195, 100%, 58%);
+      --rgb-glow: hsla(195, 100%, 58%, 0.42);
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
 
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at 50% 0%, #132152 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
+      background: radial-gradient(circle at 50% 24%, var(--bg-mid) 0%, var(--bg-deep) 78%);
       color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-    }
-
-    .phone-shell {
-      width: 100%;
-      max-width: 480px;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 12px 12px 0;
+      align-items: center;
+      padding: 14px 16px 18px;
+      overflow-x: hidden;
       position: relative;
     }
 
-    @keyframes fadeSlideUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+    .cyber-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+      z-index: 0;
     }
 
-    @keyframes floatBot {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-3px); }
+    .ambient-glow {
+      position: fixed;
+      width: 340px;
+      height: 340px;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--rgb-glow), transparent 72%);
+      filter: blur(36px);
+      pointer-events: none;
+      transition: background 0.15s linear;
+      z-index: 0;
     }
 
-    @keyframes blinkEyes {
-      0%, 92%, 100% { transform: scaleY(1); }
-      96% { transform: scaleY(0.12); }
-    }
-
-    @keyframes glowPulse {
-      0%, 100% { box-shadow: 0 0 14px rgba(79, 124, 255, 0.28); }
-      50% { box-shadow: 0 0 22px rgba(122, 92, 255, 0.45); }
-    }
-
-    @keyframes micPulse {
-      0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.65); }
-      70% { box-shadow: 0 0 0 11px rgba(255, 71, 87, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
-    }
-
-    .header-card {
-      background: var(--card);
-      border: 1px solid var(--border-glow);
-      border-radius: 22px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(79, 124, 255, 0.14);
-      animation: fadeSlideUp 0.35s ease;
-    }
-
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-    }
-
-    .bot-avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 15px;
-      background: linear-gradient(145deg, #1b2c5c, #0d1530);
-      border: 1px solid rgba(114, 158, 255, 0.55);
-      display: grid;
-      place-items: center;
-      animation: floatBot 3s ease-in-out infinite;
-      flex-shrink: 0;
-    }
-
-    .bot-avatar svg {
-      width: 34px;
-      height: 34px;
-    }
-
-    .bot-eyes {
-      transform-origin: center;
-      animation: blinkEyes 4.2s infinite;
-    }
-
-    .brand-info h1 {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
-
-    .brand-info p {
-      margin: 2px 0 0;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .header-right {
+    /* ================= STARTUP BOOT ANIMATION ================= */
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #091326 0%, #02040a 100%);
+      z-index: 999;
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
-      gap: 5px;
-    }
-
-    .settings-btn {
-      background: rgba(27, 39, 75, 0.9);
-      color: var(--text);
-      border: 1px solid var(--border-glow);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
       align-items: center;
-      gap: 5px;
-      transition: transform 0.15s ease, background 0.2s ease;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .settings-btn:hover {
-      background: rgba(42, 61, 117, 0.95);
+    .boot-screen.hidden {
+      opacity: 0;
+      transform: scale(1.07);
+      pointer-events: none;
     }
 
-    .settings-btn:active {
-      transform: scale(0.96);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.74rem;
-      color: #b7c6eb;
-      max-width: 170px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .dot-online {
-      width: 7px;
-      height: 7px;
+    .boot-ring {
+      width: 118px;
+      height: 118px;
       border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
-      flex-shrink: 0;
-    }
-
-    .top-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
-      animation: fadeSlideUp 0.4s ease;
-    }
-
-    .pill-btn {
-      background: rgba(16, 24, 48, 0.85);
-      border: 1px solid var(--border-subtle);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 9px 14px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
+      border: 3px solid var(--rgb-color);
+      box-shadow: 0 0 28px var(--rgb-glow);
       display: flex;
       align-items: center;
       justify-content: center;
+      animation: bootSpin 1.4s linear infinite;
+    }
+
+    .boot-core {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #050a14;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--rgb-color);
+      font-size: 1.2rem;
+      animation: bootSpinReverse 1.4s linear infinite;
+    }
+
+    @keyframes bootSpin { to { transform: rotate(360deg); } }
+    @keyframes bootSpinReverse { to { transform: rotate(-360deg); } }
+
+    .boot-text {
+      font-size: 0.76rem;
+      letter-spacing: 2.5px;
+      color: #e2e8f0;
+      text-transform: uppercase;
+    }
+
+    .boot-bar-wrap {
+      width: 210px;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .boot-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--rgb-color);
+      box-shadow: 0 0 12px var(--rgb-glow);
+      animation: loadProgress 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes loadProgress {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    /* Main Shell */
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 5;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .app-shell.ready {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translate(-50%, -18px);
+      background: rgba(6, 78, 59, 0.95);
+      border: 1px solid #34d399;
+      color: #ecfdf5;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      z-index: 120;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.error {
+      background: rgba(127, 29, 29, 0.95);
+      border-color: #f87171;
+      color: #fef2f2;
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      font-size: 1.02rem;
+      color: var(--rgb-color);
+      text-shadow: 0 0 14px var(--rgb-glow);
+    }
+
+    .api-pill {
+      font-size: 0.68rem;
+      letter-spacing: 0.4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--muted);
+      transition: all 0.3s ease;
+    }
+
+    .api-pill.connected {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #34d399;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.25);
+    }
+
+    .header-actions {
+      display: flex;
       gap: 7px;
+      align-items: center;
+    }
+
+    .glass-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, border-color 0.25s ease;
+    }
+
+    .glass-btn:hover { border-color: var(--rgb-color); }
+    .glass-btn:active { transform: scale(0.94); }
+
+    /* Center Color-Changing Core */
+    .core-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    .sphere-stage {
+      position: relative;
+      width: 262px;
+      height: 262px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rgb-ring {
+      position: absolute;
+      width: 234px;
+      height: 234px;
+      border-radius: 50%;
+      border: 2px solid var(--rgb-color);
+      box-shadow: 0 0 24px var(--rgb-glow), inset 0 0 18px var(--rgb-glow);
+      animation: ringRotate 9s linear infinite;
+      pointer-events: none;
+    }
+
+    .inner-ring {
+      position: absolute;
+      width: 206px;
+      height: 206px;
+      border-radius: 50%;
+      border: 1px dashed var(--rgb-color);
+      opacity: 0.65;
+      animation: ringRotateReverse 14s linear infinite;
+      pointer-events: none;
+    }
+
+    .sphere-stage.listening .rgb-ring {
+      animation: ringRotate 3s linear infinite, ringPulse 1s ease-in-out infinite alternate;
+    }
+
+    .sphere-stage.speaking .rgb-ring {
+      animation: ringRotate 2s linear infinite, ringPulse 0.65s ease-in-out infinite alternate;
+    }
+
+    @keyframes ringRotate { to { transform: rotate(360deg); } }
+    @keyframes ringRotateReverse { to { transform: rotate(-360deg); } }
+    @keyframes ringPulse {
+      0% { transform: scale(0.97); }
+      100% { transform: scale(1.05); }
+    }
+
+    canvas {
+      width: 248px;
+      height: 248px;
+      z-index: 2;
+    }
+
+    .eq-bars {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 18px;
+      margin-bottom: 6px;
+    }
+
+    .eq-bar {
+      width: 3px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--rgb-color);
+      box-shadow: 0 0 8px var(--rgb-glow);
+      transition: height 0.15s ease;
+    }
+
+    .eq-bars.active .eq-bar {
+      animation: eqDance 0.55s ease-in-out infinite alternate;
+    }
+
+    .eq-bar:nth-child(1) { animation-delay: 0.05s; }
+    .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.32s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.12s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.28s; }
+    .eq-bar:nth-child(6) { animation-delay: 0.08s; }
+    .eq-bar:nth-child(7) { animation-delay: 0.22s; }
+
+    @keyframes eqDance {
+      0% { height: 4px; }
+      100% { height: 18px; }
+    }
+
+    .status-badge {
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      background: var(--panel);
+      border: 1px solid var(--rgb-color);
+      color: var(--rgb-color);
+      box-shadow: 0 0 14px var(--rgb-glow);
+      transition: all 0.25s ease;
+    }
+
+    /* Quick Chips */
+    .chips-row {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 8px;
+      scrollbar-width: none;
+    }
+
+    .chips-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #e2e8f0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      cursor: pointer;
       transition: all 0.2s ease;
     }
 
-    .pill-btn:hover {
-      border-color: var(--border-glow);
-      background: rgba(24, 36, 72, 0.95);
+    .chip:hover {
+      border-color: var(--rgb-color);
+      background: rgba(255, 255, 255, 0.06);
     }
 
-    .pill-btn:active {
-      transform: scale(0.97);
+    .chip:active { transform: scale(0.95); }
+
+    /* Chat Box */
+    .chat-card {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      backdrop-filter: blur(12px);
     }
 
-    .pill-btn.active {
-      border-color: rgba(24, 212, 124, 0.65);
-      box-shadow: 0 0 14px rgba(24, 212, 124, 0.2);
-      color: #8df5c3;
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 8px;
     }
 
-    .chat-container {
-      flex: 1;
+    .mini-link {
+      background: none;
+      border: none;
+      color: var(--rgb-color);
+      font-size: 0.72rem;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+
+    .chat-feed {
+      max-height: 112px;
       overflow-y: auto;
-      padding: 14px 2px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 7px;
+      font-size: 0.85rem;
+      line-height: 1.42;
+      padding-right: 4px;
       scroll-behavior: smooth;
     }
 
-    .msg-row {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      animation: fadeSlideUp 0.28s ease;
+    .msg {
+      padding: 8px 11px;
+      border-radius: 11px;
+      animation: msgSlide 0.25s ease;
     }
 
-    .msg-row.user {
-      justify-content: flex-end;
+    @keyframes msgSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .msg-row.ai {
-      justify-content: flex-start;
+    .msg.user {
+      background: rgba(255, 255, 255, 0.06);
+      border-left: 3px solid var(--rgb-color);
+      color: #f1f5f9;
     }
 
-    .mini-avatar {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: #14224a;
-      border: 1px solid var(--border-glow);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      font-size: 0.85rem;
+    .msg.bb {
+      background: rgba(30, 41, 59, 0.88);
+      border-left: 3px solid #f8fafc;
+      color: #f8fafc;
     }
 
-    .msg-wrapper {
+    /* Bottom Bar */
+    .bottom-bar {
+      width: 100%;
       display: flex;
       flex-direction: column;
-      max-width: 80%;
+      gap: 10px;
+      margin-top: 10px;
     }
 
-    .msg-row.user .msg-wrapper {
-      align-items: flex-end;
-    }
-
-    .msg-row.ai .msg-wrapper {
-      align-items: flex-start;
-    }
-
-    .bubble {
-      padding: 11px 14px;
-      border-radius: 16px;
-      font-size: 0.92rem;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .msg-row.user .bubble {
-      background: var(--user-grad);
-      color: #fff;
-      border-bottom-right-radius: 4px;
-      box-shadow: 0 6px 18px rgba(27, 77, 255, 0.3);
-    }
-
-    .msg-row.ai .bubble {
-      background: var(--ai-bg);
-      color: var(--text);
-      border: 1px solid var(--border-glow);
-      border-bottom-left-radius: 4px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-    }
-
-    .msg-meta {
-      margin-top: 4px;
-      font-size: 0.7rem;
-      color: var(--muted);
+    .text-row {
       display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 0 4px;
-    }
-
-    .ticks {
-      color: #5ca4ff;
-      font-weight: 700;
-    }
-
-    .system-pill {
-      align-self: center;
-      font-size: 0.76rem;
-      color: var(--muted);
-      background: rgba(20, 29, 58, 0.75);
-      border: 1px solid var(--border-subtle);
-      padding: 5px 12px;
-      border-radius: 999px;
-      animation: fadeSlideUp 0.25s ease;
-    }
-
-    .quick-chips {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-      padding: 4px 0 8px;
-    }
-
-    .chip {
-      background: rgba(16, 24, 48, 0.9);
-      border: 1px solid var(--border-glow);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 7px 6px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: all 0.18s ease;
-    }
-
-    .chip:hover {
-      background: rgba(35, 53, 107, 0.95);
-      transform: translateY(-1px);
-    }
-
-    .input-box {
-      background: rgba(15, 22, 45, 0.95);
-      border: 1.5px solid var(--border-glow);
-      border-radius: 999px;
-      padding: 6px 8px 6px 14px;
-      display: flex;
-      align-items: center;
       gap: 8px;
-      animation: glowPulse 3.5s infinite;
-      margin-bottom: 10px;
     }
 
-    .sparkle-icon {
-      color: #849bff;
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-
-    #msgInput {
+    .text-input {
       flex: 1;
-      background: transparent;
-      border: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
       color: var(--text);
-      font-size: 0.92rem;
+      font-size: 0.86rem;
       outline: none;
-      min-width: 0;
     }
 
-    #msgInput::placeholder {
-      color: var(--muted);
-    }
+    .text-input:focus { border-color: var(--rgb-color); }
 
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
+    .send-btn {
+      background: var(--rgb-color);
       border: none;
+      color: #04070f;
+      padding: 0 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.83rem;
       cursor: pointer;
-      display: grid;
-      place-items: center;
-      font-size: 0.95rem;
-      transition: transform 0.15s ease;
-      flex-shrink: 0;
     }
 
-    .icon-btn:active {
-      transform: scale(0.92);
-    }
-
-    #micBtn {
-      background: rgba(36, 51, 96, 0.9);
-      color: #dbe6ff;
-      border: 1px solid rgba(118, 155, 255, 0.35);
-    }
-
-    #micBtn.listening {
-      background: var(--danger);
-      color: #fff;
-      animation: micPulse 1.2s infinite;
-    }
-
-    #sendBtn {
-      background: var(--purple-send);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(112, 86, 255, 0.45);
-    }
-
-    .bottom-nav {
-      background: #070b18;
-      border-top: 1px solid var(--border-subtle);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      padding: 8px 6px 10px;
-    }
-
-    .nav-item {
-      background: transparent;
-      border: none;
-      color: var(--muted);
+    .mic-row {
       display: flex;
-      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      gap: 3px;
-      font-size: 0.74rem;
-      font-weight: 600;
+      gap: 18px;
+    }
+
+    .mic-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 2px solid var(--rgb-color);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.12), rgba(4, 7, 15, 0.96));
+      color: #fff;
+      font-size: 1.5rem;
       cursor: pointer;
-      transition: color 0.18s ease, transform 0.15s ease;
+      box-shadow: 0 0 24px var(--rgb-glow);
+      transition: transform 0.2s ease, box-shadow 0.25s ease;
     }
 
-    .nav-item.active {
-      color: var(--accent);
-      transform: translateY(-1px);
+    .mic-btn:active { transform: scale(0.92); }
+
+    .mic-btn.active {
+      box-shadow: 0 0 36px var(--rgb-glow);
+      animation: micBreath 0.9s ease-in-out infinite alternate;
     }
 
-    .modal-backdrop {
+    @keyframes micBreath {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
+
+    /* Modals */
+    .modal {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 16, 0.72);
-      backdrop-filter: blur(5px);
+      background: rgba(2, 6, 17, 0.86);
+      backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 80;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal.open { display: flex; }
 
     .modal-card {
       width: 100%;
-      max-width: 390px;
-      background: var(--card-solid);
-      border: 1px solid var(--border-glow);
-      border-radius: 20px;
+      max-width: 430px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0a1324;
+      border: 1px solid var(--rgb-color);
+      border-radius: 18px;
       padding: 18px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
-      animation: fadeSlideUp 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .modal-card h2 {
-      margin: 0 0 14px;
-      font-size: 1.05rem;
+    .modal-card h3 {
+      color: var(--rgb-color);
+      font-size: 1.02rem;
     }
 
-    .setting-row {
-      margin-bottom: 14px;
+    .modal-card label {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      margin-bottom: -4px;
     }
 
-    .setting-row label {
-      display: block;
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    select {
+    .modal-card input,
+    .modal-card select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: 10px;
-      background: #0a1024;
-      color: var(--text);
-      border: 1px solid var(--border-glow);
-      font-size: 0.9rem;
+      border: 1px solid #24344d;
+      background: #111e33;
+      color: #f8fafc;
+      font-size: 0.83rem;
       outline: none;
     }
 
-    .toggle-row {
+    .modal-card input:focus,
+    .modal-card select:focus { border-color: var(--rgb-color); }
+
+    .voice-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #0a1024;
-      border: 1px solid var(--border-subtle);
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-bottom: 16px;
+      gap: 8px;
     }
 
-    .toggle-btn {
-      background: #223263;
-      color: #fff;
-      border: 1px solid var(--border-glow);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
       cursor: pointer;
     }
 
-    .toggle-btn.on {
-      background: #148f56;
-      border-color: #2ce68f;
+    .btn-danger {
+      background: rgba(185, 28, 28, 0.25);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
     }
 
-    .close-modal-btn {
-      width: 100%;
-      padding: 10px;
-      border-radius: 12px;
+    .btn-primary {
+      background: var(--rgb-color);
       border: none;
-      background: var(--user-grad);
+      color: #04070f;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-success {
+      background: #16a34a;
+      border: none;
       color: #fff;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div class="phone-shell">
-    <div>
-      <header class="header-card">
-        <div class="brand-left">
-          <div class="bot-avatar" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none">
-              <rect x="9" y="12" width="30" height="24" rx="10" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.2"/>
-              <line x1="24" y1="5" x2="24" y2="12" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="24" cy="4.5" r="2.5" fill="#38bdf8"/>
-              <g class="bot-eyes">
-                <circle cx="18.5" cy="23.5" r="2.6" fill="#7dd3fc"/>
-                <circle cx="29.5" cy="23.5" r="2.6" fill="#7dd3fc"/>
-              </g>
-              <path d="M19 29.5C20.5 31.5 27.5 31.5 29 29.5" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div class="brand-info">
-            <h1>BB Assistant</h1>
-            <p id="subTitle">OpenRouter + Nova Brain ✨</p>
-          </div>
-        </div>
+  <div class="cyber-grid"></div>
+  <div class="ambient-glow"></div>
+  <div id="toast" class="toast"></div>
 
-        <div class="header-right">
-          <button class="settings-btn" onclick="openSettings()">⚙️ Settings</button>
-          <div class="status-pill">
-            <span class="dot-online"></span>
-            <span id="statusText">Online • "Hey BB"</span>
-          </div>
-        </div>
-      </header>
-
-      <div class="top-actions">
-        <button id="voiceBtn" class="pill-btn" onclick="toggleVoice()">
-          <span>🔊</span>
-          <span id="voiceLabel">Voice: Off</span>
-        </button>
-        <button id="clearBtn" class="pill-btn" onclick="clearChat()">
-          <span>🗑️</span>
-          <span id="clearLabel">Clear Chat</span>
-        </button>
-      </div>
+  <!-- Startup Boot Animation -->
+  <div id="bootScreen" class="boot-screen">
+    <div class="boot-ring">
+      <div class="boot-core">B.B.</div>
     </div>
-
-    <main id="chatContainer" class="chat-container"></main>
-
-    <div>
-      <div class="quick-chips">
-        <button class="chip" onclick="quickPrompt('explain')">⭐ Explain</button>
-        <button class="chip" onclick="quickPrompt('summarize')">⚡ Summarize</button>
-        <button class="chip" onclick="quickPrompt('suggestions')">💡 Suggestions</button>
-        <button class="chip" onclick="quickPrompt('more')">••• More</button>
-      </div>
-
-      <div class="input-box">
-        <span class="sparkle-icon">✦</span>
-        <input
-          id="msgInput"
-          type="text"
-          placeholder="Type your message..."
-          onkeydown="handleKey(event)"
-        />
-        <button id="micBtn" class="icon-btn" title="Speak" onclick="startCommandListening()">🎤</button>
-        <button id="sendBtn" class="icon-btn" title="Send" onclick="sendMessage()">➤</button>
-      </div>
-
-      <nav class="bottom-nav">
-        <button id="navChat" class="nav-item active" onclick="switchTab('chat')">
-          <span>💬</span>
-          <span>Chat</span>
-        </button>
-        <button id="navHistory" class="nav-item" onclick="switchTab('history')">
-          <span>🕒</span>
-          <span>History</span>
-        </button>
-        <button id="navTools" class="nav-item" onclick="switchTab('tools')">
-          <span>⊞</span>
-          <span>Tools</span>
-        </button>
-      </nav>
+    <div class="boot-text">INITIALIZING B.B. RGB CORE...</div>
+    <div class="boot-bar-wrap">
+      <div class="boot-bar-fill"></div>
     </div>
   </div>
 
-  <div id="settingsModal" class="modal-backdrop" onclick="backdropClose(event)">
-    <div class="modal-card">
-      <h2>Assistant Settings</h2>
-
-      <div class="setting-row">
-        <label for="langSelect">Language / भाषा</label>
-        <select id="langSelect" onchange="changeLanguage()">
-          <option value="hi-IN" selected>हिंदी (Hindi)</option>
-          <option value="hinglish">Hinglish</option>
-          <option value="en-US">English</option>
+  <!-- Main App -->
+  <div id="appShell" class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <span>B.B. AI</span>
+        <span id="apiPill" class="api-pill">Local Mode</span>
+      </div>
+      <div class="header-actions">
+        <select id="quickLangSelect" class="glass-btn" title="Language" onchange="changeLanguage(this.value)">
+          <option value="en-US">🇺🇸 English (US)</option>
+          <option value="en-IN">🇮🇳 English (IN)</option>
+          <option value="hi-IN">🇮🇳 हिंदी (Hindi)</option>
+          <option value="es-ES">🇪🇸 Español</option>
+          <option value="fr-FR">🇫🇷 Français</option>
+          <option value="de-DE">🇩🇪 Deutsch</option>
+          <option value="ja-JP">🇯🇵 日本語</option>
+          <option value="ko-KR">🇰🇷 한국어</option>
+          <option value="ar-SA">🇸🇦 العربية</option>
         </select>
+        <button class="glass-btn" onclick="openVoiceModal()">🎙 Voices</button>
+        <button class="glass-btn" onclick="openApiModal()">⚙ API</button>
+      </div>
+    </header>
+
+    <!-- Color-Changing Sphere Core -->
+    <main class="core-section">
+      <div id="sphereStage" class="sphere-stage">
+        <div class="rgb-ring"></div>
+        <div class="inner-ring"></div>
+        <canvas id="bbCanvas" width="320" height="320"></canvas>
       </div>
 
-      <div class="toggle-row">
+      <div id="eqBars" class="eq-bars">
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+      </div>
+
+      <div id="statusBadge" class="status-badge">B.B. ONLINE</div>
+    </main>
+
+    <!-- Quick Common Features -->
+    <div class="chips-row">
+      <button class="chip" onclick="runQuick('greet')">👋 Greet</button>
+      <button class="chip" onclick="runQuick('time')">🕒 Time</button>
+      <button class="chip" onclick="runQuick('date')">📅 Date</button>
+      <button class="chip" onclick="runQuick('joke')">😄 Joke</button>
+      <button class="chip" onclick="runQuick('boost')">⚡ Boost</button>
+      <button class="chip" onclick="runQuick('calc')">🧮 125 * 8</button>
+    </div>
+
+    <!-- Conversation Feed -->
+    <section class="chat-card">
+      <div class="chat-header">
+        <span id="voiceInfoLabel">Voice: Balanced • English (US)</span>
         <div>
-          <div style="font-size: 0.9rem; font-weight: 600;">Wake Word: "Hey BB"</div>
-          <div style="font-size: 0.75rem; color: var(--muted);">Bolte hi mic on ho jayega</div>
+          <button class="mini-link" onclick="copyChat()">Copy</button>
+          <button class="mini-link" onclick="clearChat()">Clear</button>
         </div>
-        <button id="wakeToggleBtn" class="toggle-btn on" onclick="toggleWakeWord()">On</button>
+      </div>
+      <div id="chatFeed" class="chat-feed"></div>
+    </section>
+
+    <!-- Controls -->
+    <footer class="bottom-bar">
+      <div class="text-row">
+        <input id="textInput" class="text-input" type="text" placeholder="Ask B.B. anything..." onkeydown="if(event.key==='Enter') sendTypedText()" />
+        <button class="send-btn" onclick="sendTypedText()">Send</button>
       </div>
 
-      <button class="close-modal-btn" onclick="closeSettings()">Done</button>
+      <div class="mic-row">
+        <button class="glass-btn" onclick="stopAll()">⏹ Stop</button>
+        <button id="micBtn" class="mic-btn" onclick="toggleMic()">🎙️</button>
+        <button class="glass-btn" onclick="previewCurrentVoice()">🔊 Voice</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Single-Option API Modal -->
+  <div id="apiModal" class="modal">
+    <div class="modal-card">
+      <h3>API Key</h3>
+      <label for="apiKeyInput">Enter your API Key</label>
+      <input id="apiKeyInput" type="password" placeholder="sk-..." />
+      <div class="modal-actions">
+        <button class="btn-danger" type="button" onclick="disconnectApi()">Disconnect</button>
+        <button class="btn-ghost" type="button" onclick="closeModal('apiModal')">Close</button>
+        <button class="btn-success" type="button" onclick="testAndConnectApi()">Connect</button>
+        <button class="btn-primary" type="button" onclick="saveApiOnly(false)">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Voices & Language Modal -->
+  <div id="voiceModal" class="modal">
+    <div class="modal-card">
+      <h3>AI Voices & Language</h3>
+
+      <label>Language</label>
+      <select id="modalLangSelect" onchange="populateVoicesForLang(this.value)">
+        <option value="en-US">English (US)</option>
+        <option value="en-IN">English (India)</option>
+        <option value="hi-IN">Hindi (हिंदी)</option>
+        <option value="es-ES">Spanish (Español)</option>
+        <option value="fr-FR">French (Français)</option>
+        <option value="de-DE">German (Deutsch)</option>
+        <option value="ja-JP">Japanese (日本語)</option>
+        <option value="ko-KR">Korean (한국어)</option>
+        <option value="ar-SA">Arabic (العربية)</option>
+      </select>
+
+      <label>Voice Character Preset</label>
+      <select id="voicePresetSelect">
+        <option value="standard">B.B. Balanced (Natural)</option>
+        <option value="jarvis">Deep Core (Jarvis Style)</option>
+        <option value="nova">Nova (Soft & Bright)</option>
+        <option value="turbo">Turbo (Crisp & Fast)</option>
+      </select>
+
+      <label>System / AI Voice Selection</label>
+      <div class="voice-row">
+        <select id="voiceNameSelect"></select>
+        <button class="btn-ghost" type="button" onclick="previewModalVoice()">▶ Test</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-ghost" type="button" onclick="closeModal('voiceModal')">Close</button>
+        <button class="btn-primary" type="button" onclick="saveVoiceSettings()">Save Voice</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const OPENROUTER_API_KEY = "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";
-    const OPENROUTER_MODEL = "openrouter/free";
-    const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+    const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+    const API_MODEL = 'google/gemini-2.0-flash-001';
+    const EMBEDDED_API_KEY = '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';
 
-    const LANG_CONFIG = {
-      "hi-IN": {
-        speechLang: "hi-IN",
-        placeholder: "अपना संदेश लिखें या 'Hey BB' बोलें...",
-        voiceOff: "Voice: Off",
-        voiceOn: "Voice: On",
-        clearChat: "Clear Chat",
-        welcome: 'नमस्ते! मैं BB हूँ। बोलने के लिए "Hey BB" कहें या Mic बटन दबाएँ।',
-        clearedNote: "चैट और कॉन्टेक्स्ट साफ़ कर दिए गए हैं।",
-        thinking: "सोच रहा हूँ...",
-        listeningCmd: 'सुन रहा हूँ... सवाल बोलें',
-        onlineWake: 'Online • "Hey BB"',
-        systemPrompt: "Tum BB ho, ek helpful aur clear AI assistant. Hamesha saral Hindi mein jawab do."
-      },
-      "hinglish": {
-        speechLang: "hi-IN",
-        placeholder: "Type your message or say 'Hey BB'...",
-        voiceOff: "Voice: Off",
-        voiceOn: "Voice: On",
-        clearChat: "Clear Chat",
-        welcome: 'Namaste! Main BB hoon. Mic on karne ke liye "Hey BB" bolein ya mic icon dabayein.',
-        clearedNote: "Chat aur context clear kar diye gaye hain.",
-        thinking: "Soch raha hoon...",
-        listeningCmd: "Sun raha hoon... sawal bolein",
-        onlineWake: 'Online • "Hey BB"',
-        systemPrompt: "Tum BB ho, ek helpful aur clear AI assistant. Hamesha Hinglish mein jawab do."
-      },
-      "en-US": {
-        speechLang: "en-US",
-        placeholder: "Type your message...",
-        voiceOff: "Voice: Off",
-        voiceOn: "Voice: On",
-        clearChat: "Clear Chat",
-        welcome: 'Hello! I am BB. Say "Hey BB" or tap the mic to start speaking.',
-        clearedNote: "Chat and context cleared.",
-        thinking: "Thinking...",
-        listeningCmd: "Listening... speak now",
-        onlineWake: 'Online • "Hey BB"',
-        systemPrompt: "You are BB, a helpful and clear AI assistant. Always answer in English."
-      }
+    const LANG_NAMES = {
+      'en-US': 'English (US)',
+      'en-IN': 'English (IN)',
+      'hi-IN': 'Hindi',
+      'es-ES': 'Spanish',
+      'fr-FR': 'French',
+      'de-DE': 'German',
+      'ja-JP': 'Japanese',
+      'ko-KR': 'Korean',
+      'ar-SA': 'Arabic'
     };
 
-    // ==================== NOVA AI BRAIN IN JAVASCRIPT ====================
+    const VOICE_PRESETS = {
+      standard: { pitch: 1.0, rate: 1.0, label: 'Balanced' },
+      jarvis:   { pitch: 0.78, rate: 0.95, label: 'Deep Core' },
+      nova:     { pitch: 1.18, rate: 1.02, label: 'Nova Soft' },
+      turbo:    { pitch: 1.04, rate: 1.18, label: 'Turbo Fast' }
+    };
 
-    const Intent = Object.freeze({
-      GREETING: "GREETING",
-      QUESTION: "QUESTION",
-      RESEARCH: "RESEARCH",
-      CALCULATION: "CALCULATION",
-      CREATION: "CREATION",
-      CODING: "CODING",
-      PLANNING: "PLANNING",
-      MEMORY: "MEMORY",
-      TOOL_ACTION: "TOOL_ACTION",
-      GENERAL: "GENERAL"
+    window.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      setTimeout(() => {
+        document.getElementById('bootScreen').classList.add('hidden');
+        document.getElementById('appShell').classList.add('ready');
+      }, 1550);
     });
 
-    class MemoryCore {
-      constructor() {
-        this.store = new Map();
-      }
-      save(key, value) {
-        this.store.set(key.toLowerCase(), value);
-      }
-      recall(key) {
-        return this.store.get(key.toLowerCase()) ?? null;
-      }
-      forget(key) {
-        return this.store.delete(key.toLowerCase());
-      }
-      getAll() {
-        return Object.fromEntries(this.store.entries());
-      }
-      clear() {
-        this.store.clear();
-      }
+    function isValidKey(k) {
+      if (!k) return false;
+      const clean = k.trim();
+      return clean.length >= 10 && clean !== 'undefined' && clean !== 'null';
     }
 
-    class ContextCore {
-      constructor(maxHistory = 20) {
-        this.history = [];
-        this.maxHistory = maxHistory;
-      }
-      add(user, assistant) {
-        this.history.push(`User: ${user}`);
-        this.history.push(`Assistant: ${assistant}`);
-        while (this.history.length > this.maxHistory) {
-          this.history.shift();
-        }
-      }
-      getContext() {
-        return this.history.join("\n");
-      }
-      getLastUserMessage() {
-        for (let i = this.history.length - 1; i >= 0; i--) {
-          if (this.history[i].startsWith("User: ")) {
-            return this.history[i].slice(6);
-          }
-        }
-        return null;
-      }
-      clear() {
-        this.history.length = 0;
-      }
+    function getConfig() {
+      const rawKey = (localStorage.getItem('bb_api_key') || '').trim();
+      const valid = isValidKey(rawKey);
+      return {
+        key: valid ? rawKey : '',
+        verified: valid && localStorage.getItem('bb_api_verified') === 'true',
+        lang: localStorage.getItem('bb_lang') || 'en-US',
+        voiceURI: localStorage.getItem('bb_voice_uri') || '',
+        preset: localStorage.getItem('bb_voice_preset') || 'standard'
+      };
     }
 
-    class IntentEngine {
-      static detect(input) {
-        const text = input.toLowerCase();
-
-        if (/\b(hi|hii|hiii|hello|hey|good morning|good evening|namaste|नमस्ते)\b/.test(text)) {
-          return Intent.GREETING;
-        }
-        if (/\b(remember|recall|forget|memory|yaad)\b|याद/.test(text)) {
-          return Intent.MEMORY;
-        }
-        if (/\b(search|research|find online|look up)\b/.test(text)) {
-          return Intent.RESEARCH;
-        }
-        if (/\b(calculate|math|solve|equation)\b|(\d+\s*[\+\-\*\/x×÷]\s*\d+)/.test(text)) {
-          return Intent.CALCULATION;
-        }
-        if (/\b(code|program|java|python|javascript|html|debug|software)\b/.test(text)) {
-          return Intent.CODING;
-        }
-        if (/\b(plan|schedule|organize|steps|strategy)\b/.test(text)) {
-          return Intent.PLANNING;
-        }
-        if (/\b(create|write|build|design|generate)\b/.test(text)) {
-          return Intent.CREATION;
-        }
-        if (/\b(open|launch|start|run|execute|uppercase)\b/.test(text)) {
-          return Intent.TOOL_ACTION;
-        }
-        if (text.includes("?")) {
-          return Intent.QUESTION;
-        }
-        return Intent.GENERAL;
-      }
+    function isHindi() {
+      return getConfig().lang.startsWith('hi');
     }
 
-    class TaskPlan {
-      constructor(intent, steps) {
-        this.intent = intent;
-        this.steps = steps;
-      }
+    // --- Voice Loader ---
+    let allVoices = [];
+    let audioUnlocked = false;
+
+    function unlockAudioEngine() {
+      if (audioUnlocked || !('speechSynthesis' in window)) return;
+      try {
+        const silent = new SpeechSynthesisUtterance('');
+        silent.volume = 0;
+        window.speechSynthesis.speak(silent);
+        audioUnlocked = true;
+      } catch (_) {}
     }
 
-    class Planner {
-      createPlan(intent, input) {
-        const steps = ["Understand the request", "Identify required information"];
+    document.addEventListener('pointerdown', unlockAudioEngine, { once: true });
 
-        switch (intent) {
-          case Intent.RESEARCH:
-            steps.push("Gather information", "Check information quality", "Summarize findings");
-            break;
-          case Intent.CODING:
-            steps.push("Analyze requirements", "Design solution", "Generate code", "Review for errors");
-            break;
-          case Intent.CALCULATION:
-            steps.push("Identify mathematical inputs", "Calculate result", "Verify calculation");
-            break;
-          case Intent.PLANNING:
-            steps.push("Determine goal", "Break goal into tasks", "Prioritize tasks");
-            break;
-          case Intent.CREATION:
-            steps.push("Determine output format", "Create requested content", "Review output");
-            break;
-          default:
-            steps.push("Develop an appropriate response");
-            break;
-        }
-
-        steps.push("Deliver final response");
-        return new TaskPlan(intent, steps);
+    function loadVoicesList() {
+      if (!('speechSynthesis' in window)) return;
+      const list = window.speechSynthesis.getVoices();
+      if (list && list.length > 0) {
+        allVoices = list;
+        populateVoicesForLang(getConfig().lang);
       }
+      updateHeaderInfo();
     }
 
-    class ToolCore {
-      constructor() {
-        this.tools = new Map();
-      }
-      register(name, fn) {
-        this.tools.set(name.toLowerCase(), fn);
-      }
-      hasTool(name) {
-        return this.tools.has(name.toLowerCase());
-      }
-      execute(name, input) {
-        const fn = this.tools.get(name.toLowerCase());
-        if (!fn) {
-          throw new Error(`Tool not found: ${name}`);
-        }
-        return fn(input);
-      }
-      availableTools() {
-        return Array.from(this.tools.keys());
-      }
+    if ('speechSynthesis' in window) {
+      loadVoicesList();
+      window.speechSynthesis.onvoiceschanged = loadVoicesList;
+      setTimeout(loadVoicesList, 500);
+      setTimeout(loadVoicesList, 1500);
     }
 
-    class BrainRequest {
-      constructor(assistantName, userInput, intent, context, memories, plan, langKey, modeType) {
-        this.assistantName = assistantName;
-        this.userInput = userInput;
-        this.intent = intent;
-        this.context = context;
-        this.memories = memories;
-        this.plan = plan;
-        this.langKey = langKey;
-        this.modeType = modeType;
-      }
-    }
+    function populateVoicesForLang(targetLang) {
+      const select = document.getElementById('voiceNameSelect');
+      if (!select) return;
+      const savedURI = localStorage.getItem('bb_voice_uri') || '';
+      const shortCode = targetLang.split('-')[0].toLowerCase();
 
-    class BrainResponse {
-      constructor(message, action, success) {
-        this.message = message;
-        this.action = action;
-        this.success = success;
-      }
-      static success(message, action = null) {
-        return new BrainResponse(message, action, true);
-      }
-      static error(message) {
-        return new BrainResponse(message, null, false);
-      }
-    }
+      select.innerHTML = '';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = '';
+      autoOpt.textContent = `Auto Best Voice (${LANG_NAMES[targetLang] || targetLang})`;
+      select.appendChild(autoOpt);
 
-    class SelfCheck {
-      static verify(response) {
-        if (!response) {
-          return BrainResponse.error("No response was generated.");
-        }
-        if (!response.message || !response.message.trim()) {
-          return BrainResponse.error("The response was empty.");
-        }
-        return response;
-      }
-    }
+      const matching = allVoices.filter(v => v.lang.toLowerCase().startsWith(shortCode));
+      const others = allVoices.filter(v => !v.lang.toLowerCase().startsWith(shortCode));
 
-    function solveBasicMath(text) {
-      const normalized = text
-        .replace(/×|x/gi, "*")
-        .replace(/÷/g, "/");
-      const match = normalized.match(/(-?\d+(?:\.\d+)?)\s*([\+\-\*\/])\s*(-?\d+(?:\.\d+)?)/);
-      if (!match) return null;
-
-      const a = parseFloat(match[1]);
-      const op = match[2];
-      const b = parseFloat(match[3]);
-
-      if (op === "+") return `${a} + ${b} = ${a + b}`;
-      if (op === "-") return `${a} - ${b} = ${a - b}`;
-      if (op === "*") return `${a} × ${b} = ${a * b}`;
-      if (op === "/") return b === 0 ? "0 se divide nahi ho sakta." : `${a} ÷ ${b} = ${a / b}`;
-      return null;
-    }
-
-    class BasicReasoningEngine {
-      think(request) {
-        const { assistantName, userInput, intent, plan, langKey, modeType, memories } = request;
-        const clean = userInput.trim();
-
-        if (modeType === "explain") {
-          if (langKey === "en-US") {
-            return BrainResponse.success(`Simple breakdown:\n• Topic: "${clean.slice(0, 130)}"\n• Step 1: Break it into clear parts.\n• Step 2: Test it with one example.`);
-          }
-          if (langKey === "hinglish") {
-            return BrainResponse.success(`Aasan shabdon mein:\n• Topic: "${clean.slice(0, 130)}"\n• Step 1: Isko chhote hisson mein baanto.\n• Step 2: Ek example se samjho.`);
-          }
-          return BrainResponse.success(`आसान शब्दों में:\n• विषय: "${clean.slice(0, 130)}"\n• कदम 1: इसे छोटे हिस्सों में बाँटें।\n• कदम 2: किसी उदाहरण से समझें।`);
-        }
-
-        if (modeType === "summarize") {
-          if (langKey === "en-US") {
-            return BrainResponse.success(`Summary:\n• Focus: "${clean.slice(0, 120)}"\n• Keep it short and actionable.`);
-          }
-          if (langKey === "hinglish") {
-            return BrainResponse.success(`Summary:\n• Focus: "${clean.slice(0, 120)}"\n• Baat ko short aur clear rakho.`);
-          }
-          return BrainResponse.success(`संक्षेप:\n• मुख्य बात: "${clean.slice(0, 120)}"\n• इसे छोटा और स्पष्ट रखें।`);
-        }
-
-        if (modeType === "suggestions") {
-          if (langKey === "en-US") {
-            return BrainResponse.success(`Suggestions:\n1. Pick one clear next step.\n2. Test it quickly.\n3. Improve step by step.`);
-          }
-          if (langKey === "hinglish") {
-            return BrainResponse.success(`Suggestions:\n1. Ek clear next step chuno.\n2. Jaldi test karke dekho.\n3. Dheere-dheere improve karo.`);
-          }
-          return BrainResponse.success(`सुझाव:\n1. एक स्पष्ट अगला कदम चुनें।\n2. तुरंत करके देखें।\n3. धीरे-धीरे बेहतर बनाते जाएँ।`);
-        }
-
-        if (modeType === "more") {
-          if (langKey === "en-US") {
-            return BrainResponse.success(`More details:\nPlanned steps for this intent:\n• ${plan.steps.join("\n• ")}`);
-          }
-          if (langKey === "hinglish") {
-            return BrainResponse.success(`Aur details:\nIske liye task steps:\n• ${plan.steps.join("\n• ")}`);
-          }
-          return BrainResponse.success(`अधिक जानकारी:\nइसके चरण:\n• ${plan.steps.join("\n• ")}`);
-        }
-
-        switch (intent) {
-          case Intent.GREETING:
-            if (langKey === "en-US") {
-              return BrainResponse.success(`Hello! I am ${assistantName}. How can I help you?`);
-            }
-            if (langKey === "hinglish") {
-              return BrainResponse.success(`Hello! Main ${assistantName} hoon. Batao kya madad chahiye?`);
-            }
-            return BrainResponse.success(`नमस्ते! मैं ${assistantName} हूँ। बताइए मैं आपकी क्या मदद कर सकता हूँ?`);
-
-          case Intent.CALCULATION: {
-            const solved = solveBasicMath(clean);
-            if (solved) {
-              return BrainResponse.success(solved);
-            }
-            return BrainResponse.success(
-              langKey === "en-US"
-                ? "I detected a calculation request. Please write an expression like 2+2 or 15*4."
-                : "गणित का हिसाब दिखा—कृपया 2+2 या 15*4 जैसा हिसाब लिखें।"
-            );
-          }
-
-          case Intent.MEMORY: {
-            const keys = Object.keys(memories);
-            return BrainResponse.success(
-              langKey === "en-US"
-                ? `Memory system active. Stored keys: ${keys.length ? keys.join(", ") : "none"}.`
-                : `मेमोरी सिस्टम तैयार है। सेव की गई मेमोरी: ${keys.length ? keys.join(", ") : "अभी कोई नहीं"}।`
-            );
-          }
-
-          case Intent.PLANNING:
-            return BrainResponse.success(
-              (langKey === "en-US" ? "Let's organize this into steps:\n" : "इसे इन चरणों में बाँटते हैं:\n") +
-                plan.steps.join("\n")
-            );
-
-          case Intent.CODING:
-            return BrainResponse.success(
-              langKey === "en-US"
-                ? "Coding intent detected. Share what feature or logic you want to build."
-                : "कोडिंग का अनुरोध समझा—बताओ कौन-सा लॉजिक या फ़ीचर बनाना है?"
-            );
-
-          case Intent.RESEARCH:
-            return BrainResponse.success(
-              langKey === "en-US"
-                ? "Research mode detected. Connect a search API/tool for live web results."
-                : "रिसर्च मोड समझा—लाइव वेब जानकारी के लिए सर्च टूल जोड़ना होगा।"
-            );
-
-          case Intent.CREATION:
-            return BrainResponse.success(
-              langKey === "en-US"
-                ? "Creation mode active. Tell me what you want to create."
-                : "क्रिएशन मोड चालू है—बताओ क्या बनाना है?"
-            );
-
-          case Intent.QUESTION:
-            return BrainResponse.success(
-              langKey === "en-US"
-                ? `Got your question: "${clean}". Try Explain or Suggestions chips for deeper help.`
-                : `आपका सवाल समझा: "${clean}"। और मदद के लिए Explain या Suggestions बटन दबाएँ।`
-            );
-
-          default:
-            return BrainResponse.success(
-              langKey === "en-US"
-                ? `I understand your message ("${clean}"). Let's work through it step by step.`
-                : `आपकी बात समझ गया ("${clean}")। इसे चरण-दर-चरण आगे बढ़ाते हैं।`
-            );
-        }
-      }
-    }
-
-    class AIBrain {
-      constructor(assistantName) {
-        this.assistantName = assistantName;
-        this.memory = new MemoryCore();
-        this.context = new ContextCore(20);
-        this.tools = new ToolCore();
-        this.reasoning = new BasicReasoningEngine();
-        this.planner = new Planner();
-      }
-
-      process(userInput, langKey = "hi-IN", modeType = null) {
-        if (!userInput || !userInput.trim()) {
-          return BrainResponse.error("Please provide a message.");
-        }
-
-        const intent = IntentEngine.detect(userInput);
-        const previousContext = this.context.getContext();
-        const memories = this.memory.getAll();
-        const plan = this.planner.createPlan(intent, userInput);
-
-        const request = new BrainRequest(
-          this.assistantName,
-          userInput,
-          intent,
-          previousContext,
-          memories,
-          plan,
-          langKey,
-          modeType
-        );
-
-        let response = this.reasoning.think(request);
-
-        if (response.action && this.tools.hasTool(response.action)) {
-          try {
-            const result = this.tools.execute(response.action, userInput);
-            response = BrainResponse.success(result, response.action);
-          } catch (err) {
-            response = BrainResponse.error(`Tool execution failed: ${err.message}`);
-          }
-        }
-
-        response = SelfCheck.verify(response);
-        this.context.add(userInput, response.message);
-        return response;
-      }
-    }
-
-    // ==================== OPENROUTER API + LOCAL BRAIN FALLBACK ====================
-
-    async function tryOpenRouterReply(prompt, cfg) {
-      if (!OPENROUTER_API_KEY) return null;
-
-      const res = await fetch(OPENROUTER_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-          "HTTP-Referer": window.location.origin,
-          "X-Title": "BB AI Assistant"
-        },
-        body: JSON.stringify({
-          model: OPENROUTER_MODEL,
-          messages: [
-            { role: "system", content: cfg.systemPrompt },
-            { role: "user", content: prompt }
-          ]
-        })
+      matching.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `★ ${v.name} (${v.lang})`;
+        select.appendChild(opt);
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      others.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        select.appendChild(opt);
+      });
+
+      select.value = savedURI;
+    }
+
+    function updateHeaderInfo() {
+      const cfg = getConfig();
+      const pill = document.getElementById('apiPill');
+
+      if (cfg.verified) {
+        pill.textContent = 'API Connected ✓';
+        pill.classList.add('connected');
+      } else if (cfg.key) {
+        pill.textContent = 'API Key Set';
+        pill.classList.add('connected');
+      } else {
+        pill.textContent = 'Local Mode';
+        pill.classList.remove('connected');
       }
 
-      return data?.choices?.[0]?.message?.content?.trim() || null;
+      document.getElementById('quickLangSelect').value = cfg.lang;
+      document.getElementById('modalLangSelect').value = cfg.lang;
+      document.getElementById('voicePresetSelect').value = cfg.preset;
+
+      const presetLabel = VOICE_PRESETS[cfg.preset]?.label || 'Balanced';
+      const langLabel = LANG_NAMES[cfg.lang] || cfg.lang;
+      document.getElementById('voiceInfoLabel').textContent = `Voice: ${presetLabel} • ${langLabel}`;
+
+      document.getElementById('textInput').placeholder = isHindi()
+        ? 'B.B. से कुछ भी पूछें...'
+        : 'Ask B.B. anything...';
     }
 
-    // ==================== UI & VOICE INTEGRATION ====================
+    function initApp() {
+      const disconnected = localStorage.getItem('bb_api_disconnected') === 'true';
+      const existing = (localStorage.getItem('bb_api_key') || '').trim();
 
-    const bbBrain = new AIBrain("BB");
-    bbBrain.memory.save("assistant_mode", "Helpful and modular");
-    bbBrain.tools.register("uppercase", (input) => input.toUpperCase());
-
-    let currentLangKey = "hi-IN";
-    let voiceEnabled = false;
-    let wakeWordEnabled = true;
-    let isRecordingCommand = false;
-    let isSending = false;
-
-    const chatContainer = document.getElementById("chatContainer");
-    const msgInput = document.getElementById("msgInput");
-    const micBtn = document.getElementById("micBtn");
-    const voiceBtn = document.getElementById("voiceBtn");
-    const voiceLabel = document.getElementById("voiceLabel");
-    const clearLabel = document.getElementById("clearLabel");
-    const statusText = document.getElementById("statusText");
-    const langSelect = document.getElementById("langSelect");
-    const wakeToggleBtn = document.getElementById("wakeToggleBtn");
-    const settingsModal = document.getElementById("settingsModal");
-
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition || null;
-    let wakeRecognizer = null;
-    let commandRecognizer = null;
-
-    function getLang() {
-      return LANG_CONFIG[currentLangKey] || LANG_CONFIG["hi-IN"];
-    }
-
-    function nowTime() {
-      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    }
-
-    function addSystemNote(text) {
-      const div = document.createElement("div");
-      div.className = "system-pill";
-      div.textContent = text;
-      chatContainer.appendChild(div);
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-    }
-
-    function addMessage(text, sender) {
-      const row = document.createElement("div");
-      row.className = `msg-row ${sender}`;
-
-      if (sender === "ai") {
-        const av = document.createElement("div");
-        av.className = "mini-avatar";
-        av.textContent = "🤖";
-        row.appendChild(av);
+      if (!existing && !disconnected && isValidKey(EMBEDDED_API_KEY)) {
+        localStorage.setItem('bb_api_key', EMBEDDED_API_KEY);
+      } else if (!isValidKey(existing)) {
+        localStorage.removeItem('bb_api_key');
+        localStorage.removeItem('bb_api_verified');
       }
 
-      const wrapper = document.createElement("div");
-      wrapper.className = "msg-wrapper";
+      updateHeaderInfo();
 
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.textContent = text;
+      const welcome = isHindi()
+        ? 'मैं B.B. हूँ! भाषा, आवाज़ या API सेटिंग्स चुनें और माइक या चैट से बात करें।'
+        : 'I am B.B.! Pick your language, voice, or API key, and speak or type to begin.';
+      appendMessage('bb', welcome);
+    }
 
-      const meta = document.createElement("div");
-      meta.className = "msg-meta";
-      meta.innerHTML =
-        sender === "user"
-          ? `<span>${nowTime()}</span><span class="ticks">✓✓</span>`
-          : `<span>${nowTime()}</span>`;
+    function changeLanguage(newLang) {
+      unlockAudioEngine();
+      localStorage.setItem('bb_lang', newLang);
+      localStorage.setItem('bb_voice_uri', '');
+      populateVoicesForLang(newLang);
+      updateHeaderInfo();
 
-      wrapper.appendChild(bubble);
-      wrapper.appendChild(meta);
-      row.appendChild(wrapper);
+      const msg = newLang.startsWith('hi')
+        ? 'भाषा हिंदी में बदल दी गई है।'
+        : `Language switched to ${LANG_NAMES[newLang] || newLang}.`;
+      showToast(msg);
+      appendMessage('bb', msg);
+      speak(msg);
+    }
 
-      if (sender === "user") {
-        const uAv = document.createElement("div");
-        uAv.className = "mini-avatar";
-        uAv.textContent = "👤";
-        row.appendChild(uAv);
+    // --- Toast ---
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.toggle('error', isError);
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    // --- Modals ---
+    function openApiModal() {
+      document.getElementById('apiKeyInput').value = getConfig().key;
+      document.getElementById('apiModal').classList.add('open');
+    }
+
+    function openVoiceModal() {
+      loadVoicesList();
+      const cfg = getConfig();
+      document.getElementById('modalLangSelect').value = cfg.lang;
+      document.getElementById('voicePresetSelect').value = cfg.preset;
+      populateVoicesForLang(cfg.lang);
+      document.getElementById('voiceNameSelect').value = cfg.voiceURI;
+      document.getElementById('voiceModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function disconnectApi() {
+      localStorage.removeItem('bb_api_key');
+      localStorage.removeItem('bb_api_verified');
+      localStorage.setItem('bb_api_disconnected', 'true');
+      document.getElementById('apiKeyInput').value = '';
+      updateHeaderInfo();
+      closeModal('apiModal');
+      showToast(isHindi() ? 'API हटा दी गई (Local Mode)' : 'API removed (Local Mode)');
+    }
+
+    function saveApiOnly(silent = false) {
+      unlockAudioEngine();
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (isValidKey(key)) {
+        localStorage.setItem('bb_api_key', key);
+        localStorage.removeItem('bb_api_disconnected');
+      } else {
+        localStorage.removeItem('bb_api_key');
+        localStorage.removeItem('bb_api_verified');
       }
-
-      chatContainer.appendChild(row);
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-      return bubble;
-    }
-
-    function openSettings() {
-      settingsModal.classList.add("open");
-    }
-
-    function closeSettings() {
-      settingsModal.classList.remove("open");
-    }
-
-    function backdropClose(e) {
-      if (e.target === settingsModal) closeSettings();
-    }
-
-    function changeLanguage() {
-      currentLangKey = langSelect.value;
-      const cfg = getLang();
-      msgInput.placeholder = cfg.placeholder;
-      voiceLabel.textContent = voiceEnabled ? cfg.voiceOn : cfg.voiceOff;
-      clearLabel.textContent = cfg.clearChat;
-      statusText.textContent = wakeWordEnabled ? cfg.onlineWake : "Online";
-      restartWakeListener();
-    }
-
-    function handleKey(event) {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        sendMessage();
-      }
-    }
-
-    function toggleVoice() {
-      voiceEnabled = !voiceEnabled;
-      const cfg = getLang();
-      voiceLabel.textContent = voiceEnabled ? cfg.voiceOn : cfg.voiceOff;
-      voiceBtn.classList.toggle("active", voiceEnabled);
-      if (!voiceEnabled && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+      updateHeaderInfo();
+      if (!silent) {
+        closeModal('apiModal');
+        showToast(isValidKey(key) ? 'API key saved!' : 'Cleared API key (Local Mode)');
       }
     }
 
-    function speakReply(text) {
-      if (!voiceEnabled || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = getLang().speechLang;
-      window.speechSynthesis.speak(utterance);
+    async function testAndConnectApi() {
+      unlockAudioEngine();
+      saveApiOnly(true);
+      const { key } = getConfig();
+      if (!key) {
+        showToast(isHindi() ? 'कृपया मान्य API Key डालें' : 'Please enter a valid API Key first', true);
+        return;
+      }
+
+      setMode('thinking', 'CONNECTING API...');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${key}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': window.location.origin || 'http://localhost',
+            'X-Title': 'B.B. AI Voice Assistant'
+          },
+          body: JSON.stringify({
+            model: API_MODEL,
+            messages: [{ role: 'user', content: 'Say OK' }],
+            max_tokens: 10
+          })
+        });
+
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data?.choices?.[0]?.message !== undefined || data?.id) {
+          localStorage.setItem('bb_api_verified', 'true');
+          updateHeaderInfo();
+          closeModal('apiModal');
+          setMode('idle', 'B.B. ONLINE');
+          const successMsg = isHindi()
+            ? 'API सफलतापूर्वक कनेक्ट हो गई है! B.B. तैयार है।'
+            : 'API successfully connected! B.B. is online and ready.';
+          showToast('✅ ' + successMsg);
+          appendMessage('bb', successMsg);
+          speak(successMsg);
+        } else {
+          throw new Error('Unexpected API response');
+        }
+      } catch (err) {
+        localStorage.removeItem('bb_api_verified');
+        updateHeaderInfo();
+        setMode('idle', 'B.B. ONLINE');
+        showToast('API connection failed: ' + err.message, true);
+      }
+    }
+
+    function saveVoiceSettings() {
+      unlockAudioEngine();
+      const lang = document.getElementById('modalLangSelect').value;
+      const preset = document.getElementById('voicePresetSelect').value;
+      const voiceURI = document.getElementById('voiceNameSelect').value;
+
+      localStorage.setItem('bb_lang', lang);
+      localStorage.setItem('bb_voice_preset', preset);
+      localStorage.setItem('bb_voice_uri', voiceURI);
+
+      updateHeaderInfo();
+      closeModal('voiceModal');
+      showToast(lang.startsWith('hi') ? 'आवाज़ और भाषा सेव हो गई!' : 'Voice & language saved!');
+    }
+
+    // --- Smooth Color-Changing 3D Sphere ---
+    const canvas = document.getElementById('bbCanvas');
+    const ctx = canvas.getContext('2d');
+    const sphereStage = document.getElementById('sphereStage');
+    const statusBadge = document.getElementById('statusBadge');
+    const eqBars = document.getElementById('eqBars');
+    const rootStyle = document.documentElement.style;
+
+    const count = 360;
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      const phi = Math.acos(-1 + (2 * i) / count);
+      const theta = Math.sqrt(count * Math.PI) * phi;
+      pts.push({
+        x: Math.cos(theta) * Math.sin(phi),
+        y: Math.sin(theta) * Math.sin(phi),
+        z: Math.cos(phi)
+      });
+    }
+
+    let assistantMode = 'idle';
+    let rotY = 0;
+    let rotX = 0.22;
+    let currentHue = 195;
+
+    function setMode(newMode, label) {
+      assistantMode = newMode;
+      statusBadge.textContent = label;
+      sphereStage.className = 'sphere-stage ' + (newMode !== 'idle' ? newMode : '');
+      eqBars.className = 'eq-bars' + ((newMode === 'listening' || newMode === 'speaking') ? ' active' : '');
+    }
+
+    function renderSphere() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const t = performance.now() * 0.004;
+
+      let radius = 94;
+      let speed = 0.007;
+      let hueStep = 0.28;
+
+      if (assistantMode === 'listening') {
+        radius = 100 + Math.sin(t * 2.6) * 9;
+        speed = 0.018;
+        hueStep = 0.65;
+      } else if (assistantMode === 'thinking') {
+        radius = 96 + Math.cos(t * 3.5) * 6;
+        speed = 0.026;
+        hueStep = 0.9;
+      } else if (assistantMode === 'speaking') {
+        radius = 101 + Math.sin(t * 4.5) * 14;
+        speed = 0.022;
+        hueStep = 0.75;
+      }
+
+      currentHue = (currentHue + hueStep) % 360;
+      const activeColor = `hsl(${currentHue.toFixed(1)}, 100%, 58%)`;
+      const activeGlow = `hsla(${currentHue.toFixed(1)}, 100%, 58%, 0.42)`;
+
+      rootStyle.setProperty('--rgb-color', activeColor);
+      rootStyle.setProperty('--rgb-glow', activeGlow);
+
+      rotY += speed;
+      rotX += speed * 0.35;
+
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const x1 = p.x * Math.cos(rotY) - p.z * Math.sin(rotY);
+        const z1 = p.z * Math.cos(rotY) + p.x * Math.sin(rotY);
+        const y2 = p.y * Math.cos(rotX) - z1 * Math.sin(rotX);
+        const z2 = z1 * Math.cos(rotX) + p.y * Math.sin(rotX);
+
+        const wave = assistantMode === 'speaking' ? Math.sin(t * 5 + i * 0.25) * 5 : 0;
+        const r = radius + wave;
+        const persp = 240 / (240 + z2 * r);
+        const px = cx + x1 * r * persp;
+        const py = cy + y2 * r * persp;
+        const alpha = Math.max(0.18, (z2 + 1.25) / 2.25);
+        const size = Math.max(1.3, 2.6 * persp);
+        const lightness = Math.min(75, Math.max(44, 56 + z2 * 12));
+
+        ctx.beginPath();
+        ctx.arc(px, py, size, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${currentHue.toFixed(1)}, 100%, ${lightness.toFixed(0)}%, ${alpha})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderSphere);
+    }
+    renderSphere();
+
+    // --- Chat Feed ---
+    const chatFeed = document.getElementById('chatFeed');
+
+    function appendMessage(sender, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      div.textContent = (sender === 'user' ? 'You: ' : 'B.B.: ') + text;
+      chatFeed.appendChild(div);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function copyChat() {
+      const text = Array.from(chatFeed.querySelectorAll('.msg')).map(m => m.textContent).join('\n');
+      navigator.clipboard?.writeText(text).then(() => showToast('Chat copied!'));
     }
 
     function clearChat() {
-      bbBrain.context.clear();
-      const cfg = getLang();
-      chatContainer.innerHTML = "";
-      addMessage(cfg.welcome, "ai");
-      addSystemNote(cfg.clearedNote);
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      chatFeed.innerHTML = '';
+      appendMessage('bb', isHindi() ? 'चैट साफ़ हो गई है।' : 'Chat cleared. Ready!');
     }
 
-    function quickPrompt(type) {
-      const lastContext = bbBrain.context.getLastUserMessage() || "Aaj ke kaam aur seekhne ka tareeka";
-      const labels = {
-        explain: currentLangKey === "en-US" ? `Explain: ${lastContext}` : `Explain karo: ${lastContext}`,
-        summarize: currentLangKey === "en-US" ? `Summarize: ${lastContext}` : `Summarize karo: ${lastContext}`,
-        suggestions: currentLangKey === "en-US" ? `Suggestions for: ${lastContext}` : `Suggestions do: ${lastContext}`,
-        more: currentLangKey === "en-US" ? `More on: ${lastContext}` : `Aur details do: ${lastContext}`
+    // --- Speech Recognition ---
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recog = null;
+    let listening = false;
+    const micBtn = document.getElementById('micBtn');
+
+    function setupRecognition() {
+      if (!SR) return null;
+      const r = new SR();
+      r.continuous = false;
+      r.interimResults = true;
+
+      r.onstart = () => {
+        listening = true;
+        micBtn.classList.add('active');
+        setMode('listening', 'LISTENING...');
       };
-      sendMessage(labels[type] || labels.explain, type);
-    }
 
-    function switchTab(tab) {
-      document.querySelectorAll(".nav-item").forEach((el) => el.classList.remove("active"));
-      if (tab === "chat") {
-        document.getElementById("navChat").classList.add("active");
-        chatContainer.scrollTop = chatContainer.scrollHeight;
-      } else if (tab === "history") {
-        document.getElementById("navHistory").classList.add("active");
-        addSystemNote(`Context items: ${bbBrain.context.history.length}`);
-      } else if (tab === "tools") {
-        document.getElementById("navTools").classList.add("active");
-        openSettings();
-      }
-    }
-
-    function stopWakeListener() {
-      if (wakeRecognizer) {
-        try {
-          wakeRecognizer.onend = null;
-          wakeRecognizer.stop();
-        } catch {}
-        wakeRecognizer = null;
-      }
-    }
-
-    function restartWakeListener() {
-      stopWakeListener();
-      if (!wakeWordEnabled || !SpeechRecognition || isRecordingCommand) return;
-
-      const cfg = getLang();
-      wakeRecognizer = new SpeechRecognition();
-      wakeRecognizer.lang = cfg.speechLang;
-      wakeRecognizer.continuous = true;
-      wakeRecognizer.interimResults = false;
-
-      wakeRecognizer.onresult = (event) => {
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            const transcript = event.results[i][0].transcript.toLowerCase().trim();
-            if (
-              transcript.includes("hey bb") ||
-              transcript.includes("hey beebee") ||
-              transcript.includes("हे बीबी") ||
-              transcript.includes("हे बेबी")
-            ) {
-              startCommandListening();
-              break;
-            }
-          }
+      r.onresult = (e) => {
+        let finalStr = '';
+        let interimStr = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalStr += e.results[i][0].transcript;
+          else interimStr += e.results[i][0].transcript;
+        }
+        if (interimStr) statusBadge.textContent = 'HEARING: ' + interimStr.slice(0, 22);
+        if (finalStr.trim()) {
+          const clean = finalStr.trim();
+          appendMessage('user', clean);
+          processInput(clean);
         }
       };
 
-      wakeRecognizer.onerror = () => {};
-      wakeRecognizer.onend = () => {
-        if (wakeWordEnabled && !isRecordingCommand && !isSending) {
-          setTimeout(() => restartWakeListener(), 350);
-        }
-      };
-
-      try {
-        wakeRecognizer.start();
-      } catch {}
-    }
-
-    function toggleWakeWord() {
-      if (!SpeechRecognition) {
-        addSystemNote("Chrome browser mein Speech Recognition sabse achha kaam karta hai.");
-        return;
-      }
-      wakeWordEnabled = !wakeWordEnabled;
-      wakeToggleBtn.textContent = wakeWordEnabled ? "On" : "Off";
-      wakeToggleBtn.classList.toggle("on", wakeWordEnabled);
-      statusText.textContent = wakeWordEnabled ? getLang().onlineWake : "Online";
-      restartWakeListener();
-    }
-
-    function startCommandListening() {
-      if (!SpeechRecognition) {
-        addSystemNote("Mic feature is not supported in this browser.");
-        return;
-      }
-
-      if (isRecordingCommand && commandRecognizer) {
-        try {
-          commandRecognizer.stop();
-        } catch {}
-        return;
-      }
-
-      stopWakeListener();
-      isRecordingCommand = true;
-      const cfg = getLang();
-
-      micBtn.classList.add("listening");
-      micBtn.textContent = "🎙️";
-      statusText.textContent = cfg.listeningCmd;
-
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-
-      commandRecognizer = new SpeechRecognition();
-      commandRecognizer.lang = cfg.speechLang;
-      commandRecognizer.continuous = false;
-      commandRecognizer.interimResults = false;
-
-      commandRecognizer.onresult = (event) => {
-        const spokenText = event.results[0][0].transcript.trim();
-        if (spokenText) {
-          msgInput.value = spokenText;
-          sendMessage(spokenText);
-        }
-      };
-
-      commandRecognizer.onerror = (event) => {
-        statusText.textContent = `Mic: ${event.error}`;
-      };
-
-      commandRecognizer.onend = () => {
-        isRecordingCommand = false;
-        micBtn.classList.remove("listening");
-        micBtn.textContent = "🎤";
-        if (!isSending) {
-          statusText.textContent = wakeWordEnabled ? cfg.onlineWake : "Online";
-          restartWakeListener();
-        }
-      };
-
-      try {
-        commandRecognizer.start();
-      } catch {
-        isRecordingCommand = false;
-        micBtn.classList.remove("listening");
-        micBtn.textContent = "🎤";
-        restartWakeListener();
-      }
-    }
-
-    async function sendMessage(overrideText = null, modeType = null) {
-      if (isSending) return;
-      const cfg = getLang();
-      const prompt = (overrideText !== null ? overrideText : msgInput.value).trim();
-      if (!prompt) return;
-
-      isSending = true;
-      stopWakeListener();
-
-      addMessage(prompt, "user");
-      msgInput.value = "";
-      msgInput.disabled = true;
-      micBtn.disabled = true;
-      statusText.textContent = cfg.thinking;
-
-      const loadingBubble = addMessage(cfg.thinking, "ai");
-
-      try {
-        let replyText = "";
-
-        if (OPENROUTER_API_KEY && !modeType) {
-          try {
-            replyText = await tryOpenRouterReply(prompt, cfg);
-          } catch {
-            replyText = "";
-          }
-        }
-
-        if (!replyText) {
-          await new Promise((r) => setTimeout(r, 220));
-          replyText = bbBrain.process(prompt, currentLangKey, modeType).message;
+      r.onerror = (e) => {
+        listening = false;
+        micBtn.classList.remove('active');
+        setMode('idle', 'B.B. ONLINE');
+        if (e.error === 'not-allowed') {
+          showToast('Mic permission blocked! Open via localhost / HTTPS and allow Mic.', true);
+        } else if (e.error === 'no-speech') {
+          showToast(isHindi() ? 'कोई आवाज़ सुनाई नहीं दी, फिर से बोलें।' : 'No speech detected, tap mic and try again.', true);
         } else {
-          bbBrain.context.add(prompt, replyText);
+          showToast('Mic error: ' + e.error, true);
         }
+      };
 
-        loadingBubble.textContent = replyText;
-        statusText.textContent = wakeWordEnabled ? cfg.onlineWake : "Online";
-        speakReply(replyText);
-      } finally {
-        isSending = false;
-        msgInput.disabled = false;
-        micBtn.disabled = false;
-        msgInput.focus();
-        chatContainer.scrollTop = chatContainer.scrollHeight;
-        restartWakeListener();
+      r.onend = () => {
+        listening = false;
+        micBtn.classList.remove('active');
+        if (assistantMode === 'listening') setMode('idle', 'B.B. ONLINE');
+      };
+
+      return r;
+    }
+
+    function toggleMic() {
+      unlockAudioEngine();
+      if (window.location.protocol === 'file:') {
+        showToast('Note: Chrome blocks Mic on file:// — run on http://localhost:8080 or HTTPS!', true);
+      }
+      if (!SR) {
+        showToast('Speech Recognition not supported in this browser. Use Google Chrome.', true);
+        return;
+      }
+      if (listening && recog) {
+        recog.stop();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        recog = setupRecognition();
+        recog.lang = getConfig().lang;
+        recog.start();
+      } catch (err) {
+        showToast('Could not start mic: ' + err.message, true);
       }
     }
 
-    window.addEventListener("load", () => {
-      const cfg = getLang();
-      addMessage(cfg.welcome, "ai");
-      changeLanguage();
-    });
+    // --- Quick Commands ---
+    function runQuick(type) {
+      unlockAudioEngine();
+      const hi = isHindi();
+
+      if (type === 'greet') {
+        const ans = hi
+          ? 'नमस्ते! मैं B.B. एआई हूँ, बताइए मैं आपकी क्या मदद कर सकता हूँ?'
+          : 'Hello! I am B.B. AI, ready to assist you with anything you need.';
+        appendMessage('bb', ans);
+        speak(ans);
+      } else if (type === 'time') {
+        const now = new Date().toLocaleTimeString(getConfig().lang, { hour: '2-digit', minute: '2-digit' });
+        const ans = hi ? `अभी समय हुआ है ${now}।` : `The current time is ${now}.`;
+        appendMessage('bb', ans);
+        speak(ans);
+      } else if (type === 'date') {
+        const today = new Date().toLocaleDateString(getConfig().lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        const ans = hi ? `आज ${today} है।` : `Today is ${today}.`;
+        appendMessage('bb', ans);
+        speak(ans);
+      } else if (type === 'joke') {
+        const ans = hi
+          ? 'एक प्रोग्रामर ने दूसरे से कहा: भाई मेरी ज़िंदगी में बहुत बग्स हैं। दोस्त बोला: कोई बात नहीं, रीस्टार्ट कर ले!'
+          : 'Why do programmers prefer dark mode? Because light attracts bugs!';
+        appendMessage('user', hi ? 'एक जोक सुनाओ' : 'Tell me a joke');
+        appendMessage('bb', ans);
+        speak(ans);
+      } else if (type === 'boost') {
+        const ans = hi
+          ? 'हर दिन थोड़ा-थोड़ा सीखते रहो, यही छोटे कदम बड़ी कामयाबी बनाते हैं!'
+          : 'Focus on progress, not perfection. Every small step you take today builds your future.';
+        appendMessage('user', hi ? 'मोटिवेट करो' : 'Give me a boost');
+        appendMessage('bb', ans);
+        speak(ans);
+      } else if (type === 'calc') {
+        const ans = hi ? `125 गुणा 8 होता है ${125 * 8}।` : `125 multiplied by 8 equals ${125 * 8}.`;
+        appendMessage('user', '125 * 8');
+        appendMessage('bb', ans);
+        speak(ans);
+      }
+    }
+
+    function sendTypedText() {
+      unlockAudioEngine();
+      const inp = document.getElementById('textInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      appendMessage('user', val);
+      processInput(val);
+    }
+
+    async function processInput(query) {
+      const cleanMath = query.replace(/[^0-9+\-*/().%\s]/g, '').trim();
+      if (/^[0-9+\-*/().%\s]+$/.test(cleanMath) && /[+\-*/%]/.test(cleanMath)) {
+        try {
+          const result = Function('"use strict";return (' + cleanMath + ')')();
+          if (typeof result === 'number' && Number.isFinite(result)) {
+            const ans = `${cleanMath.trim()} = ${result}`;
+            appendMessage('bb', ans);
+            speak(ans);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      const cfg = getConfig();
+      if (!cfg.key) {
+        const localAns = getOfflineReply(query);
+        appendMessage('bb', localAns);
+        speak(localAns);
+        return;
+      }
+
+      setMode('thinking', 'B.B. THINKING...');
+      const langName = LANG_NAMES[cfg.lang] || cfg.lang;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${cfg.key}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': window.location.origin || 'http://localhost',
+            'X-Title': 'B.B. AI Voice Assistant'
+          },
+          body: JSON.stringify({
+            model: API_MODEL,
+            messages: [
+              {
+                role: 'system',
+                content: `You are B.B., a futuristic, friendly personal AI voice assistant. You MUST reply strictly in ${langName} (${cfg.lang}). Keep responses concise, natural, and conversational (1-3 short sentences). Do not use markdown symbols or emojis.`
+              },
+              { role: 'user', content: query }
+            ]
+          })
+        });
+
+        if (!res.ok) throw new Error('API HTTP ' + res.status);
+        const data = await res.json();
+        const reply = data?.choices?.[0]?.message?.content?.trim() || getOfflineReply(query);
+        appendMessage('bb', reply);
+        speak(reply);
+      } catch (err) {
+        setMode('idle', 'B.B. ONLINE');
+        showToast('API error, using local fallback', true);
+        const fallback = getOfflineReply(query);
+        appendMessage('bb', fallback);
+        speak(fallback);
+      }
+    }
+
+    function getOfflineReply(q) {
+      const hi = isHindi();
+      const lower = q.toLowerCase();
+
+      if (lower.includes('time') || lower.includes('samay') || lower.includes('baje')) {
+        const t = new Date().toLocaleTimeString(getConfig().lang, { hour: '2-digit', minute: '2-digit' });
+        return hi ? `अभी ${t} बज रहे हैं।` : `The current time is ${t}.`;
+      }
+      if (lower.includes('date') || lower.includes('tarikh') || lower.includes('today')) {
+        const d = new Date().toLocaleDateString(getConfig().lang);
+        return hi ? `आज की तारीख़ ${d} है।` : `Today's date is ${d}.`;
+      }
+      if (lower.includes('who are you') || lower.includes('your name') || lower.includes('kaun ho')) {
+        return hi
+          ? 'मैं B.B. हूँ, आपका पर्सनल एआई वॉइस असिस्टेंट।'
+          : 'I am B.B., your personal AI voice assistant.';
+      }
+      return hi
+        ? `आपने कहा: ${q}। फुल एआई जवाबों के लिए ऊपर API में अपनी API Key जोड़ें।`
+        : `You said: ${q}. Add an API key in API settings for full AI answers.`;
+    }
+
+    // --- Speech Output ---
+    function speak(text, overrideOptions = null) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+
+        const cfg = overrideOptions || getConfig();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = cfg.lang;
+        utter.volume = 1;
+
+        const preset = VOICE_PRESETS[cfg.preset] || VOICE_PRESETS.standard;
+        utter.pitch = preset.pitch;
+        utter.rate = preset.rate;
+
+        const voices = window.speechSynthesis.getVoices() || [];
+        let chosen = null;
+
+        if (cfg.voiceURI) {
+          chosen = voices.find(v => v.voiceURI === cfg.voiceURI);
+        }
+        if (!chosen && voices.length > 0) {
+          const shortLang = cfg.lang.split('-')[0].toLowerCase();
+          chosen = voices.find(v => v.lang.toLowerCase() === cfg.lang.toLowerCase())
+                || voices.find(v => v.lang.toLowerCase().startsWith(shortLang));
+        }
+        if (chosen) utter.voice = chosen;
+
+        const safetyReset = setTimeout(() => {
+          if (assistantMode === 'speaking') setMode('idle', 'B.B. ONLINE');
+        }, Math.min(15000, Math.max(2000, text.length * 75)));
+
+        utter.onstart = () => setMode('speaking', 'B.B. SPEAKING');
+        utter.onend = () => {
+          clearTimeout(safetyReset);
+          setMode('idle', 'B.B. ONLINE');
+        };
+        utter.onerror = () => {
+          clearTimeout(safetyReset);
+          setMode('idle', 'B.B. ONLINE');
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        setMode('idle', 'B.B. ONLINE');
+      }
+    }
+
+    function previewCurrentVoice() {
+      unlockAudioEngine();
+      const sample = isHindi()
+        ? 'नमस्ते! मैं B.B. हूँ, मेरी आरजीबी कोर और वॉइस सिस्टम तैयार हैं।'
+        : 'Hello! I am B.B. My RGB core and voice systems are fully online.';
+      appendMessage('bb', sample);
+      speak(sample);
+    }
+
+    function previewModalVoice() {
+      unlockAudioEngine();
+      const tempCfg = {
+        lang: document.getElementById('modalLangSelect').value,
+        voiceURI: document.getElementById('voiceNameSelect').value,
+        preset: document.getElementById('voicePresetSelect').value
+      };
+      const sample = tempCfg.lang.startsWith('hi')
+        ? 'यह मेरी नई चुनी हुई आवाज़ का प्रीव्यू है।'
+        : 'This is a preview of my selected AI voice profile.';
+      speak(sample, tempCfg);
+    }
+
+    function stopAll() {
+      if (recog && listening) recog.stop();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setMode('idle', 'B.B. ONLINE');
+    }
   </script>
 </body>
 </html>
